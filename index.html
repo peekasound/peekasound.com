@@ -3,16 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Peek-A-Sound</title>
+    <title>Peek-A-Sound · A listening game for little ears</title>
     <meta
       name="description"
-      content="Peek-A-Sound is a playful sound-discovery app for young learners, now in early development."
+      content="Listen together, tap the matching picture and hear the word aloud. Take a peek at the game we’re making for young children on iPhone and iPad."
     />
-    <meta name="theme-color" content="#f31f1f" />
-    <meta property="og:title" content="Peek-A-Sound" />
+    <meta name="theme-color" content="#fff8e6" />
+    <meta property="og:title" content="Peek-A-Sound · A listening game for little ears" />
     <meta
       property="og:description"
-      content="A playful sound-discovery app for young learners, now in early development."
+      content="Listen together, tap the matching picture and hear the word aloud. Take a peek at the game we’re making for young children on iPhone and iPad."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://peekasound.com/" />
@@ -32,44 +32,14 @@
     />
     <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260527" />
     <link rel="manifest" href="site.webmanifest?v=20260527" />
-    <link rel="stylesheet" href="styles.css?v=20260527" />
+    <link rel="stylesheet" href="styles.css?v=20261228-2" />
   </head>
   <body>
-    <main class="site-shell">
-      <section class="hero" aria-labelledby="page-title">
-        <div class="hero-copy">
-          <h1 id="page-title">Peek-A-Sound</h1>
-          <p class="lede">
-            A playful sound-discovery app for young learners.
-          </p>
-          <p class="status">In early development.</p>
-        </div>
-
-        <div class="comic-scene" aria-hidden="true">
-          <div class="burst">
-            <div class="sound-button">
-              <span class="speaker"></span>
-              <span class="wave wave-one"></span>
-              <span class="wave wave-two"></span>
-            </div>
-          </div>
-          <div class="tile tile-yellow">cat</div>
-          <div class="tile tile-blue">car</div>
-          <div class="tile tile-pink">piano</div>
-          <div class="tile tile-green">drum</div>
-          <div class="spark spark-one"></div>
-          <div class="spark spark-two"></div>
-          <div class="star star-one"></div>
-          <div class="star star-two"></div>
-        </div>
-      </section>
-
-      <section id="contact" class="note" aria-label="Launch note">
-        <div>
-          <h2>Coming soon</h2>
-          <p>
-            We are shaping a bright, simple experience for curious ears.
-          </p>
+    <header id="contact">
+      <div class="wrap">
+        <div class="brand">
+          <img src="apple-touch-icon.png?v=20260527" width="52" height="52" alt="" />
+          Peek-A-Sound
         </div>
         <a
           href="#contact"
@@ -78,8 +48,70 @@
           data-domain="cGVla2Fzb3VuZC5jb20="
           aria-label="Email Peek-A-Sound"
         >
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M3 6l9 7 9-7"/></svg>
           Say hello
         </a>
+      </div>
+    </header>
+    <main class="site-shell">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="wrap">
+          <div class="copy">
+            <h1 id="page-title">A car or<br /><span>a train?</span></h1>
+            <p>Listen together. When your child taps the picture that matches the sound, the game says the word out loud.</p>
+            <div class="status">
+              <svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true">
+                <rect x="10" y="2" width="20" height="24" rx="3" fill="white"/>
+                <path d="M19 23h3"/>
+                <rect x="2" y="9" width="12" height="17" rx="2" fill="white"/>
+                <path d="M7 23h2"/>
+              </svg>
+              In the works for iPhone and iPad
+            </div>
+          </div>
+          <div class="scene">
+            <svg class="spark" viewBox="0 0 90 90" aria-hidden="true">
+              <path d="M45 3Q50 38 86 45Q50 50 45 87Q39 50 4 45Q39 37 45 3Z" fill="#ff6098"/>
+            </svg>
+            <img class="game" src="game.png?v=20261228-2" width="1206" height="2622"
+              alt="Game detail showing the blue replay button above pictures of a red car and a train." />
+            <svg class="sound" viewBox="0 0 90 90" aria-hidden="true">
+              <path d="M8 35L26 4L37 13ZM17 47L68 22L76 39ZM17 59L69 64L63 78Z" fill="white"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+      <section class="details wrap" aria-label="Play options for families">
+        <div>
+          <h2>
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <path fill="#ffdc45" d="M12 8 31 3v21a6 5 0 1 1-5-5v-9l-10 3v15a6 5 0 1 1-4-5Z"/>
+            </svg>
+            Play offline
+          </h2>
+          <p>From a duck’s quack to the patter of rain, the sounds are built in. No Wi‑Fi needed.</p>
+        </div>
+        <div>
+          <h2>
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <rect x="3" y="4" width="30" height="28" rx="5" fill="#73e5fb"/>
+              <circle cx="24" cy="12" r="3.5" fill="#ffdc45"/>
+              <path fill="white" d="m3 25 10-11 9 10 5-5 6 6v2q0 5-5 5H8q-5 0-5-5Z"/>
+            </svg>
+            Pick the pictures
+          </h2>
+          <p>Try drawings or photos. Add more choices when your child wants a challenge.</p>
+        </div>
+        <div>
+          <h2>
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <path fill="#ff87b3" d="M18 4q16 0 16 12T18 28h-3l-8 5 1-7Q2 23 2 16 2 4 18 4Z"/>
+              <path d="M10 16h1m6 0h1m6 0h1" stroke-width="4"/>
+            </svg>
+            Mix languages
+          </h2>
+          <p>Hear words in English, Ukrainian, German or Spanish, in the order you choose.</p>
+        </div>
       </section>
     </main>
     <script>

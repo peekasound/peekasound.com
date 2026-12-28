@@ -62,9 +62,13 @@ test('the checker rejects broken site files', async (t) => {
 
   await rejects('CNAME', 'example.org', /CNAME/);
   await rejects('index.html', html + address, /raw contact/);
+  await rejects('index.html', html.replace(/<title>.*?<\/title>/, '<title></title>'), /<title>/);
   await rejects('index.html', html.replace('styles.css?v=', 'styles.css?'), /must match/);
+  await rejects('index.html', html.replace('game.png?v=', 'missing.png?v='), /must match/);
+  await rejects('index.html', html.replace(/alt="Game detail[^"]*"/, 'alt=""'), /must match/);
   await rejects('index.html', html.replace('data-local', 'missing'), /must include/);
   await rejects('styles.css', '', /site shell/);
+  await rejects('game.png', await readFile('icon-1024.png'), /must be 1206x2622/);
 
   const manifest = JSON.parse(await readFile('site.webmanifest', 'utf8'));
   await rejects('site.webmanifest', '{', /valid JSON/);
