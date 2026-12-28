@@ -1,20 +1,18 @@
+import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { crc32 } from 'node:zlib';
 
-const requiredFiles = [
-  'android-chrome-192x192.png',
-  'android-chrome-512x512.png',
-  'apple-touch-icon.png',
-  'CNAME',
-  'favicon.ico',
-  'favicon-16x16.png',
-  'favicon-32x32.png',
-  'favicon-48x48.png',
-  'icon-1024.png',
-  'icon-source.png',
-  'index.html',
-  'site.webmanifest',
-  'styles.css',
-];
+const pngSizes = new Map([
+  ['android-chrome-192x192.png', 192],
+  ['android-chrome-512x512.png', 512],
+  ['apple-touch-icon.png', 180],
+  ['favicon-16x16.png', 16],
+  ['favicon-32x32.png', 32],
+  ['favicon-48x48.png', 48],
+  ['icon-1024.png', 1024],
+  ['icon-source.png', null],
+]);
 
 const requiredHtmlSnippets = [
   '<!doctype html>',
@@ -38,79 +36,132 @@ const requiredHtmlPatterns = [
   /<link\s+rel="stylesheet"\s+href="styles\.css\?v=\d+"/,
 ];
 
-async function readRequiredFile(path) {
+function checkPng(file, data, size) {
+  const signature = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+  assert(
+    data.subarray(0, 16).equals(signature) && data.length >= 33,
+    `${file} has an invalid PNG header`,
+  );
+  const width = data.readUInt32BE(16);
+  assert(width > 0 && width === data.readUInt32BE(20), `${file} must be square`);
+  if (size !== null) assert.equal(width, size, `${file} must be ${size}x${size}`);
+
+  let hasPixels = false;
+  for (let start = 8; start + 12 <= data.length;) {
+    const length = data.readUInt32BE(start);
+    const end = start + 8 + length;
+    const type = data.toString('latin1', start + 4, start + 8);
+    assert(end + 4 <= data.length, `${file} has a truncated chunk`);
+    assert.equal(
+      crc32(data.subarray(start + 4, end)),
+      data.readUInt32BE(end),
+      `${file} has a corrupt ${type} chunk`,
+    );
+    if (type === 'IDAT' && length > 0) hasPixels = true;
+    if (type === 'IEND') {
+      assert(hasPixels && length === 0 && end + 4 === data.length, `${file} has invalid PNG data`);
+      return;
+    }
+    start = end + 4;
+  }
+  throw new Error(`${file} is missing its PNG end marker`);
+}
+
+function checkFavicon(data) {
+  const sizes = new Set([16, 32, 48]);
+  const directoryEnd = 6 + 16 * sizes.size;
+  assert(
+    data.length >= directoryEnd &&
+      data.readUInt32LE(0) === 0x10000 &&
+      data.readUInt16LE(4) === sizes.size,
+    'favicon.ico has an invalid directory',
+  );
+
+  for (let i = 6; i < directoryEnd; i += 16) {
+    const size = data[i];
+    const length = data.readUInt32LE(i + 8);
+    const start = data.readUInt32LE(i + 12);
+    assert(
+      size === data[i + 1] && sizes.delete(size),
+      'favicon.ico must contain 16, 32 and 48 pixel icons',
+    );
+    assert(
+      start >= directoryEnd && length >= 40 && start + length <= data.length,
+      'favicon.ico has an invalid image offset or length',
+    );
+    if (data[start] === 0x89) {
+      checkPng('favicon.ico', data.subarray(start, start + length), size);
+    } else {
+      const depth = data.readUInt16LE(start + 14);
+      // ICO bitmap heights include both the image and its mask.
+      assert(
+        data.readUInt32LE(start) === 40 &&
+          data.readUInt32LE(start + 4) === size &&
+          data.readUInt32LE(start + 8) === size * 2 &&
+          depth > 0 &&
+          length >= 40 + (size * size * depth) / 8,
+        'favicon.ico has an invalid bitmap',
+      );
+    }
+  }
+}
+
+function checkManifest(text) {
+  let manifest;
   try {
-    return await readFile(path, 'utf8');
-  } catch (error) {
-    throw new Error(`Missing required static site file: ${path}`, {
-      cause: error,
-    });
+    manifest = JSON.parse(text);
+  } catch (cause) {
+    throw new Error('site.webmanifest must contain valid JSON', { cause });
+  }
+  assert(
+    manifest?.name === 'Peek-A-Sound' && manifest.start_url === '/',
+    'site.webmanifest must launch Peek-A-Sound at /',
+  );
+  assert(Array.isArray(manifest.icons), 'site.webmanifest must contain an icons array');
+  for (const size of [192, 512]) {
+    const sizes = `${size}x${size}`;
+    const src = `/android-chrome-${sizes}.png`;
+    const icons = manifest.icons.filter((icon) => icon?.src === src);
+    assert(
+      icons.length === 1 && icons[0].sizes === sizes && icons[0].type === 'image/png',
+      `site.webmanifest must define ${src} once as ${sizes} image/png`,
+    );
   }
 }
 
-function assertIncludes(content, snippet, file) {
-  if (!content.includes(snippet)) {
-    throw new Error(`${file} must include ${snippet}`);
+export async function checkSite(root = '.') {
+  const read = (file, encoding) => readFile(join(root, file), encoding);
+  const html = await read('index.html', 'utf8');
+
+  for (const snippet of requiredHtmlSnippets) {
+    assert(html.includes(snippet), `index.html must include ${snippet}`);
+  }
+  for (const pattern of requiredHtmlPatterns) {
+    assert(pattern.test(html), `index.html must match ${pattern}`);
+  }
+
+  const address = ['hello', 'peekasound.com'].join('@');
+  assert(
+    !html.toLowerCase().includes(address),
+    'index.html must not expose the raw contact email address',
+  );
+  assert.equal(
+    (await read('CNAME', 'utf8')).trim(),
+    'peekasound.com',
+    'CNAME must contain peekasound.com',
+  );
+  assert(
+    (await read('styles.css', 'utf8')).includes('.site-shell'),
+    'styles.css must include the site shell styles',
+  );
+  checkManifest(await read('site.webmanifest', 'utf8'));
+  checkFavicon(await read('favicon.ico'));
+  for (const [file, size] of pngSizes) {
+    checkPng(file, await read(file), size);
   }
 }
 
-function assertValidJson(content, file) {
-  try {
-    return JSON.parse(content);
-  } catch (error) {
-    throw new Error(`${file} must contain valid JSON`, { cause: error });
-  }
+if (import.meta.main) {
+  await checkSite();
+  console.info('Static site checks passed.');
 }
-
-const files = new Map(
-  await Promise.all(
-    requiredFiles.map(async (file) => [file, await readRequiredFile(file)]),
-  ),
-);
-
-const html = files.get('index.html');
-const contactAddress = ['hello', 'peekasound.com'].join('@');
-const contactHref = `mailto:${contactAddress}`;
-
-for (const snippet of requiredHtmlSnippets) {
-  assertIncludes(html, snippet, 'index.html');
-}
-
-for (const pattern of requiredHtmlPatterns) {
-  if (!pattern.test(html)) {
-    throw new Error(`index.html must match ${pattern}`);
-  }
-}
-
-if (files.get('CNAME').trim() !== 'peekasound.com') {
-  throw new Error('CNAME must contain peekasound.com');
-}
-
-if (html.includes(contactAddress) || html.includes(contactHref)) {
-  throw new Error('index.html must not expose the raw contact email address');
-}
-
-const manifest = assertValidJson(files.get('site.webmanifest'), 'site.webmanifest');
-const manifestIcons = manifest.icons ?? [];
-const requiredManifestIcons = new Map([
-  ['/android-chrome-192x192.png', '192x192'],
-  ['/android-chrome-512x512.png', '512x512'],
-]);
-
-for (const [src, sizes] of requiredManifestIcons) {
-  const icon = manifestIcons.find((candidate) => candidate.src === src);
-
-  if (!icon) {
-    throw new Error(`site.webmanifest must include ${src}`);
-  }
-
-  if (icon.sizes !== sizes || icon.type !== 'image/png') {
-    throw new Error(`site.webmanifest must define ${src} as ${sizes} image/png`);
-  }
-}
-
-if (!files.get('styles.css').includes('.site-shell')) {
-  throw new Error('styles.css must include the site shell styles');
-}
-
-console.info('Static site checks passed.');
