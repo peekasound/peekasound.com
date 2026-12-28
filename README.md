@@ -14,6 +14,6 @@ node --test --experimental-test-coverage scripts/check-static-site.test.mjs
 git diff --check
 ```
 
-The [Static site checks](.github/workflows/pipeline.yml) job runs both Node commands for pull requests and pushes to `main`. The checker verifies the domain, HTML, stylesheet, manifest and icon files. The tests exercise the inline contact script and verify that the checker rejects broken files. Coverage measures the checker.
+The [Static site checks](.github/workflows/pipeline.yml) job runs both Node commands for pull requests and pushes to `main`. The checker verifies the domain, HTML, stylesheet, manifest, icons and game screenshot. The tests exercise the inline contact script and verify that the checker rejects broken files. Coverage measures the checker.
 
 For page changes, also inspect the layout on a phone and a desktop. Tab to **Say hello** and confirm its link target, then repeat with a pointer.

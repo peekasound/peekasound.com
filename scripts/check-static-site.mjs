@@ -17,7 +17,7 @@ const pngSizes = new Map([
 const requiredHtmlSnippets = [
   '<!doctype html>',
   '<html lang="en">',
-  '<title>Peek-A-Sound</title>',
+  '<title>Peek-A-Sound · A listening game for little ears</title>',
   '<main class="site-shell">',
   'data-contact-email',
   'data-local="aGVsbG8="',
@@ -33,18 +33,26 @@ const requiredHtmlPatterns = [
   /<link\s+rel="icon"\s+href="favicon-16x16\.png\?v=\d+"\s+sizes="16x16"\s+type="image\/png"/,
   /<link\s+rel="apple-touch-icon"\s+href="apple-touch-icon\.png\?v=\d+"/,
   /<link\s+rel="manifest"\s+href="site\.webmanifest\?v=\d+"/,
-  /<link\s+rel="stylesheet"\s+href="styles\.css\?v=\d+"/,
+  /<link\s+rel="stylesheet"\s+href="styles\.css\?v=\d+(?:-\d+)?"/,
+  /<img\s+class="game"\s+src="game\.png\?v=\d+(?:-\d+)?"\s+width="1206"\s+height="2622"\s+alt="[^"]+"/,
 ];
 
-function checkPng(file, data, size) {
+function checkPng(file, data, expectedWidth, expectedHeight = expectedWidth) {
   const signature = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
   assert(
     data.subarray(0, 16).equals(signature) && data.length >= 33,
     `${file} has an invalid PNG header`,
   );
   const width = data.readUInt32BE(16);
-  assert(width > 0 && width === data.readUInt32BE(20), `${file} must be square`);
-  if (size !== null) assert.equal(width, size, `${file} must be ${size}x${size}`);
+  const height = data.readUInt32BE(20);
+  if (expectedWidth === null) {
+    assert(width > 0 && width === height, `${file} must be square`);
+  } else {
+    assert(
+      width === expectedWidth && height === expectedHeight,
+      `${file} must be ${expectedWidth}x${expectedHeight}`,
+    );
+  }
 
   let hasPixels = false;
   for (let start = 8; start + 12 <= data.length;) {
@@ -156,6 +164,7 @@ export async function checkSite(root = '.') {
   );
   checkManifest(await read('site.webmanifest', 'utf8'));
   checkFavicon(await read('favicon.ico'));
+  checkPng('game.png', await read('game.png'), 1206, 2622);
   for (const [file, size] of pngSizes) {
     checkPng(file, await read(file), size);
   }
